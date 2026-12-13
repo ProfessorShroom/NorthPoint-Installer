@@ -12,8 +12,17 @@ jobs:
       contents: write
 
     steps:
+      - name: Create app token
+        id: appToken
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          token: ${{ steps.appToken.outputs.token }}
 
       - name: Update copyright year in README.md, C++, and PS1 files
         run: |
@@ -28,12 +37,16 @@ jobs:
 
           # 3. Update PowerShell files (.ps1)
           # Converts "## -- Copyright (c) Charlie Howard YYYY..." to "## Copyright © Charlie Howard 2016-CURRENT_YEAR All rights reserved"
-          find . -type f -name "*.ps1" -exec sed -i -E "s/##\s*(--\s*)?Copyright\s*(\(c\)|©)\s*Charlie Howard\s*(2016-[0-9]{4}|[0-9]{4})\s*All rights reserved\.?/__HASHTAG____HASHTAG__ Copyright © Charlie Howard 2016-$CURRENT_YEAR All rights reserved/g" {} +
+          find . -type f -name "*.ps1" -exec sed -i -E "s/##\s*(--\s*)?Copyright\s*(\(c\)|©)\s*Charlie Howard\s*(2016-[0-9]{4}|[0-9]{4})\s*All rights reserved\.?/## Copyright © Charlie Howard 2016-$CURRENT_YEAR All rights reserved/g" {} +
 
       - name: Commit and push changes
+        env:
+          GH_TOKEN: ${{ steps.appToken.outputs.token }}
         run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          slug="${{ steps.appToken.outputs.app-slug }}"
+          botId="$(gh api "/users/${slug}[bot]" --jq .id)"
+          git config user.name "${slug}[bot]"
+          git config user.email "${botId}+${slug}[bot]@users.noreply.github.com"
           git add README.md '*.cpp' '*.ps1'
           # Only commit if changes were actually made
           git diff --staged --quiet || (git commit -m "chore: update copyright year range to 2016-$(date +%Y)" && git push)
