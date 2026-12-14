@@ -1,4 +1,4 @@
-__HASHTAG____HASHTAG__ Copyright © Charlie Howard 2016-2026 All rights reserved
+## Copyright © Charlie Howard 2016-2026 All rights reserved
 
 
 ## -- Download files

@@ -24,20 +24,12 @@ jobs:
         with:
           token: ${{ steps.appToken.outputs.token }}
 
-      - name: Update copyright year in README.md, C++, and PS1 files
+      - name: Update copyright year in README.md, C++ and PowerShell files
         run: |
           CURRENT_YEAR=$(date +%Y)
-
-          # 1. Update README.md
-          sed -i -E "s/Copyright © Charlie Howard 2016-[0-9]{4}\.?/Copyright © Charlie Howard 2016-$CURRENT_YEAR/g" README.md
-
-          # 2. Update C++ files
-          # Converts "// -- Copyright (c) Charlie Howard YYYY..." to "// Copyright © Charlie Howard 2016-CURRENT_YEAR All rights reserved"
-          find . -type f \( -name "*.cpp" \) -exec sed -i -E "s/\/\/\s*(--\s*)?Copyright\s*(\(c\)|©)\s*Charlie Howard\s*(2016-[0-9]{4}|[0-9]{4})\s*All rights reserved\.?/\/\/ Copyright © Charlie Howard 2016-$CURRENT_YEAR All rights reserved/g" {} +
-
-          # 3. Update PowerShell files (.ps1)
-          # Converts "## -- Copyright (c) Charlie Howard YYYY..." to "## Copyright © Charlie Howard 2016-CURRENT_YEAR All rights reserved"
-          find . -type f -name "*.ps1" -exec sed -i -E "s/##\s*(--\s*)?Copyright\s*(\(c\)|©)\s*Charlie Howard\s*(2016-[0-9]{4}|[0-9]{4})\s*All rights reserved\.?/## Copyright © Charlie Howard 2016-$CURRENT_YEAR All rights reserved/g" {} +
+          PATTERN="s/Copyright\s*(\(c\)|©)\s*Charlie Howard\s*(2016-[0-9]{4}|[0-9]{4})\.?/Copyright © Charlie Howard 2016-$CURRENT_YEAR/g"
+          sed -i -E "$PATTERN" README.md
+          find . -type f \( -name "*.cpp" -o -name "*.h" -o -name "*.ps1" \) -not -path "./.git/*" -print0 | xargs -0 -r sed -i -E "$PATTERN"
 
       - name: Commit and push changes
         env:
@@ -47,6 +39,5 @@ jobs:
           botId="$(gh api "/users/${slug}[bot]" --jq .id)"
           git config user.name "${slug}[bot]"
           git config user.email "${botId}+${slug}[bot]@users.noreply.github.com"
-          git add README.md '*.cpp' '*.ps1'
-          # Only commit if changes were actually made
+          git add -u
           git diff --staged --quiet || (git commit -m "chore: update copyright year range to 2016-$(date +%Y)" && git push)
